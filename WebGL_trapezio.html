@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Trapézio com WebGL</title>
+<style>
+body {
+    background: #222;
+    color: white;
+    text-align: center;
+}
+canvas {
+    border: 1px solid white;
+}
+</style>
+</head>
+<body>
+
+<h2>Desenhando um trapézio com WebGL</h2>
+
+<canvas id="tela" width="400" height="250"></canvas>
+
+<script>
+
+const gl = document.getElementById("tela").getContext("webgl");
+
+// 1. Vertex Shader: define as posições dos vértices
+const vertexShader = `
+attribute vec2 posicao;
+
+void main() {
+    gl_Position = vec4(posicao, 0.0, 1.0);
+}
+`;
+
+// 2. Fragment Shader: define a cor
+const fragmentShader = `
+void main() {
+    gl_FragColor = vec4(0.0, 0.4, 1.0, 1.0);
+}
+`;
+
+// 3. Compila os shaders
+function criarShader(tipo, codigo) {
+    const shader = gl.createShader(tipo);
+    gl.shaderSource(shader, codigo);
+    gl.compileShader(shader);
+    return shader;
+}
+
+const vs = criarShader(gl.VERTEX_SHADER, vertexShader);
+const fs = criarShader(gl.FRAGMENT_SHADER, fragmentShader);
+
+// 4. Cria e ativa o programa
+const programa = gl.createProgram();
+gl.attachShader(programa, vs);
+gl.attachShader(programa, fs);
+gl.linkProgram(programa);
+gl.useProgram(programa);
+
+// 5. Define os vértices do trapézio
+const vertices = new Float32Array([
+
+    // Primeiro triângulo: A, B, D
+    -0.4,  0.5,  // A - superior esquerdo
+     0.4,  0.5,  // B - superior direito
+    -0.8, -0.5,  // D - inferior esquerdo
+
+    // Segundo triângulo: B, C, D
+     0.4,  0.5,  // B - superior direito
+     0.8, -0.5,  // C - inferior direito
+    -0.8, -0.5   // D - inferior esquerdo
+]);
+
+// 6. Envia os vértices para a GPU
+const buffer = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+// 7. Conecta os vértices ao Vertex Shader
+const pos = gl.getAttribLocation(programa, "posicao");
+gl.enableVertexAttribArray(pos);
+gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+// 8. Desenha o trapézio
+gl.clearColor(0.1, 0.1, 0.1, 1.0);
+gl.clear(gl.COLOR_BUFFER_BIT);
+gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+</script>
+
+</body>
+</html>

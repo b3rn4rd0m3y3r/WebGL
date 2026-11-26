@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Meu primeiro GLSL</title>
+<style>
+body { background: #222; color: white; text-align: center; }
+canvas { border: 1px solid white; }
+</style>
+</head>
+<body>
+
+<h2>Meu primeiro programa GLSL</h2>
+<canvas id="tela" width="400" height="250"></canvas>
+
+<script>
+const gl = document.getElementById("tela").getContext("webgl");
+
+// 1. Shader de vértices: define a posição dos pontos
+const vertexShader = `
+attribute vec2 posicao;
+
+void main() {
+    gl_Position = vec4(posicao, 0.0, 1.0);
+}
+`;
+
+// 2. Shader de fragmentos: define a cor dos pixels
+const fragmentShader = `
+void main() {
+    gl_FragColor = vec4(0.0, 0.4, 1.0, 1.0);
+}
+`;
+
+// Compila os shaders
+function criarShader(tipo, codigo) {
+    const shader = gl.createShader(tipo);
+    gl.shaderSource(shader, codigo);
+    gl.compileShader(shader);
+    return shader;
+}
+
+const vs = criarShader(gl.VERTEX_SHADER, vertexShader);
+const fs = criarShader(gl.FRAGMENT_SHADER, fragmentShader);
+
+// Cria o programa GLSL
+const programa = gl.createProgram();
+gl.attachShader(programa, vs);
+gl.attachShader(programa, fs);
+gl.linkProgram(programa);
+gl.useProgram(programa);
+
+// Coordenadas dos dois triângulos que formam um retângulo
+const vertices = new Float32Array([
+    -0.5,  0.5,
+    -0.5, -0.5,
+     0.5,  0.5,
+
+    -0.5, -0.5,
+     0.5, -0.5,
+     0.5,  0.5
+]);
+
+const buffer = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+const pos = gl.getAttribLocation(programa, "posicao");
+gl.enableVertexAttribArray(pos);
+gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+// Desenha na tela
+gl.clearColor(0.1, 0.1, 0.1, 1.0);
+gl.clear(gl.COLOR_BUFFER_BIT);
+gl.drawArrays(gl.TRIANGLES, 0, 6);
+</script>
+
+</body>
+</html>

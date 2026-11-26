@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Cubo com WebGL</title>
+<style>
+body {
+    background: #222;
+    color: white;
+    text-align: center;
+    font-family: Arial;
+}
+canvas {
+    border: 1px solid white;
+}
+#status {
+    color: #ffcc66;
+    font-size: 13px;
+}
+</style>
+</head>
+<body>
+
+<h2>Cubo com WebGL - 6 triângulos visíveis</h2>
+<canvas id="tela" width="400" height="300"></canvas>
+<p id="status">Inicializando WebGL...</p>
+
+<script>
+
+const canvas = document.getElementById("tela");
+const status = document.getElementById("status");
+const gl = canvas.getContext("webgl");
+
+if (!gl) {
+    status.textContent = "Erro: WebGL não está disponível.";
+    throw new Error("WebGL não disponível");
+}
+
+// 1. Vertex Shader
+const vertexShader = `
+attribute vec3 posicao;
+attribute vec3 cor;
+
+varying vec3 vCor;
+
+void main() {
+    float x = posicao.x * 0.65 + posicao.z * 0.35;
+	float y = posicao.y * 0.65 + posicao.z * 0.25;
+    gl_Position = vec4(x, y, 0.0, 1.0);
+    vCor = cor;
+}
+`;
+
+// 2. Fragment Shader
+const fragmentShader = `
+precision mediump float;
+
+varying vec3 vCor;
+
+void main() {
+    gl_FragColor = vec4(vCor, 1.0);
+}
+`;
+
+// 3. Compila os shaders e verifica erros
+function criarShader(tipo, codigo) {
+    const shader = gl.createShader(tipo);
+
+    gl.shaderSource(shader, codigo);
+    gl.compileShader(shader);
+
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        const erro = gl.getShaderInfoLog(shader);
+        console.error("Erro ao compilar shader:", erro);
+        status.textContent = "Erro de compilação: " + erro;
+        gl.deleteShader(shader);
+        throw new Error(erro);
+    }
+
+    return shader;
+}
+
+const vs = criarShader(gl.VERTEX_SHADER, vertexShader);
+const fs = criarShader(gl.FRAGMENT_SHADER, fragmentShader);
+
+// 4. Cria o programa
+const programa = gl.createProgram();
+
+gl.attachShader(programa, vs);
+gl.attachShader(programa, fs);
+
+gl.linkProgram(programa);
+
+// Verifica se a ligação funcionou
+if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) {
+    const erro = gl.getProgramInfoLog(programa);
+    console.error("Erro ao ligar programa:", erro);
+    status.textContent = "Erro ao ligar programa: " + erro;
+    throw new Error(erro);
+}
+
+gl.useProgram(programa);
+
+// 5. Define os triângulos do cubo
+const vertices = [];
+
+function triangulo(a, b, c, cor) {
+    for (const p of [a, b, c]) {
+        vertices.push(...p, ...cor);
+    }
+}
+
+// Cores
+const azul = [0.0, 0.4, 1.0];
+const azulEscuro = [0.0, 0.2, 0.6];
+const azulClaro = [0.2, 0.65, 1.0];
+
+// Vértices do cubo
+const A = [-0.5, -0.5, -0.5];
+const B = [ 0.5, -0.5, -0.5];
+const C = [ 0.5,  0.5, -0.5];
+const D = [-0.5,  0.5, -0.5];
+
+const E = [ 0.5, -0.5,  0.5];
+const F = [ 0.5,  0.5,  0.5];
+const G = [-0.5,  0.5,  0.5];
+
+// Face superior: 2 triângulos
+triangulo(D, C, F, azulClaro);
+triangulo(D, F, G, azulClaro);
+
+// Face lateral: 2 triângulos
+triangulo(B, E, F, azulEscuro);
+triangulo(B, F, C, azulEscuro);
+
+// Face frontal: 2 triângulos
+triangulo(A, B, C, azul);
+triangulo(A, C, D, azul);
+
+// 6. Envia os dados para a GPU
+const dados = new Float32Array(vertices);
+
+const buffer = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW);
+
+// 7. Configura os atributos
+const pos = gl.getAttribLocation(programa, "posicao");
+const cor = gl.getAttribLocation(programa, "cor");
+
+if (pos < 0 || cor < 0) {
+    throw new Error("Não foi possível localizar os atributos dos shaders.");
+}
+
+gl.enableVertexAttribArray(pos);
+gl.enableVertexAttribArray(cor);
+
+// Cada vértice possui 6 números:
+// 3 para posição e 3 para cor.
+gl.vertexAttribPointer(pos, 3, gl.FLOAT, false, 24, 0);
+gl.vertexAttribPointer(cor, 3, gl.FLOAT, false, 24, 12);
+
+// 8. Desenha
+gl.viewport(0, 0, canvas.width, canvas.height);
+
+gl.clearColor(0.1, 0.1, 0.1, 1.0);
+gl.clear(gl.COLOR_BUFFER_BIT);
+
+gl.drawArrays(gl.TRIANGLES, 0, 18);
+
+status.textContent = "Cubo desenhado com sucesso!";
+
+</script>
+
+</body>
+</html>
+

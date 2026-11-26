@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Semicírculo com WebGL</title>
+<style>
+body {
+    background: #222;
+    color: white;
+    text-align: center;
+}
+canvas {
+    border: 1px solid white;
+}
+</style>
+</head>
+<body>
+
+<h2>Desenhando um semicírculo com WebGL</h2>
+
+<canvas id="tela" width="400" height="250"></canvas>
+
+<script>
+
+const gl = document.getElementById("tela").getContext("webgl");
+
+// 1. Vertex Shader
+const vertexShader = `
+attribute vec2 posicao;
+
+void main() {
+    gl_Position = vec4(posicao, 0.0, 1.0);
+}
+`;
+
+// 2. Fragment Shader
+const fragmentShader = `
+void main() {
+    gl_FragColor = vec4(0.0, 0.4, 1.0, 1.0);
+}
+`;
+
+// 3. Compila os shaders
+function criarShader(tipo, codigo) {
+    const shader = gl.createShader(tipo);
+    gl.shaderSource(shader, codigo);
+    gl.compileShader(shader);
+    return shader;
+}
+
+const vs = criarShader(gl.VERTEX_SHADER, vertexShader);
+const fs = criarShader(gl.FRAGMENT_SHADER, fragmentShader);
+
+// 4. Cria o programa
+const programa = gl.createProgram();
+gl.attachShader(programa, vs);
+gl.attachShader(programa, fs);
+gl.linkProgram(programa);
+gl.useProgram(programa);
+
+// 5. Gera os triângulos do semicírculo
+const vertices = [];
+const segmentos = 40;
+
+for (let i = 0; i < segmentos; i++) {
+
+    const angulo1 = Math.PI * i / segmentos;
+    const angulo2 = Math.PI * (i + 1) / segmentos;
+
+    // Centro do semicírculo
+    vertices.push(0, 0);
+
+    // Primeiro ponto da borda
+    vertices.push(
+        Math.cos(angulo1),
+        Math.sin(angulo1)
+    );
+
+    // Segundo ponto da borda
+    vertices.push(
+        Math.cos(angulo2),
+        Math.sin(angulo2)
+    );
+}
+
+// 6. Envia os vértices para a GPU
+const dados = new Float32Array(vertices);
+
+const buffer = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW);
+
+// 7. Conecta os dados ao Vertex Shader
+const pos = gl.getAttribLocation(programa, "posicao");
+gl.enableVertexAttribArray(pos);
+gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+
+// 8. Desenha
+gl.clearColor(0.1, 0.1, 0.1, 1.0);
+gl.clear(gl.COLOR_BUFFER_BIT);
+
+gl.drawArrays(gl.TRIANGLES, 0, segmentos * 3);
+
+</script>
+
+</body>
+</html>
